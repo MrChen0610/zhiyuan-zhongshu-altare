@@ -108,6 +108,7 @@ voicepack.loadEdge(); // 先把 Edge 的声音列好，它挑的时候才认得
 const selfcode = createSelfcode({ root: __dirname, data: DATA, runTests: nodeTests(__dirname), initialProposals: load(FILES.proposals, []), saveProposals: (value) => store(FILES.proposals, value) });
 setSelfcode(selfcode);
 // 用户所在的时区：浏览器打开时告诉过的，按那边的钟算几点、今天昨天；没告诉过用服务器的
+const { createRelay } = require('./src/relay');
 const zone = require('./src/zone');
 zone.setZone(load(FILES.zone, {}).name);
 // 对方发来的文件：文字存在数据库里
@@ -1827,8 +1828,14 @@ async function memoryProfile(force = false) {
   return payload;
 }
 
+// 中转站：把知远中枢变成 OpenAI 兼容的模型网关（/v1/* 对外，用子 Key 鉴权；/api/relay/* 管理）
+const relay = createRelay({ dataDir: DATA, getMainConfig: () => config });
+if (process.env.ALTARE === '1') console.log(`[中转站] 远程管理令牌：${relay.adminToken()}（请求头 x-relay-admin）`);
+
 const server = http.createServer(async (req, res) => {
   res.setHeader('cache-control', 'no-store');
+  // 中转站对外接口走自己的 Bearer 鉴权与 CORS，不要求同源（任何客户端都能接）
+  if (req.url && (req.url === '/v1' || req.url.startsWith('/v1/') || req.url.startsWith('/v1?'))) return relay.handle(req, res);
   if (!allowed(req)) return send(res, 403, { error: '只接受本机页面的请求' });
   let url;
   try {
@@ -1945,6 +1952,7 @@ const server = http.createServer(async (req, res) => {
       const source = memory.sourceDetail(detail[1]);
       return source ? send(res, 200, source) : send(res, 404, { error: '不存在' });
     }
+    if (url.pathname.startsWith('/api/relay/')) return relay.handleAdmin(req, res, url);
     const route = routes[`${req.method} ${url.pathname}`];
     if (route) return send(res, 200, await route(req.method === 'POST' ? await readJson(req, BODY_MAX) : {}, req));
     if (url.pathname.startsWith('/api/')) return send(res, 404, { error: '没有这个接口' });

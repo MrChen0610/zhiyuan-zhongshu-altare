@@ -99,6 +99,25 @@ node setup.js --no-vision --no-voice --no-hear    # 按需跳过
 
 桌面版（Electron 外壳）位于 `D:/知远建设集团官网/知远中枢桌面版`，通过 `npm run dist` 重新收集运行时并生成安装包；其 `preload.js` / `main.js` 提供原生通知（`xqsDesktop.notify`）。
 
+## 中转站（/v1 模型网关）
+
+把知远中枢变成 OpenAI 兼容的模型中转站：任何客户端（Cursor、Cherry Studio、Chatbox、脚本、其它知远中枢）把 Base URL 指到 `http(s)://<地址>/v1`，带上一把 `zy-` 子 Key，就能调用你在知远中枢里配置的上游模型。
+
+- **对外接口**：`GET /v1/models`、`POST /v1/chat/completions`（流式 SSE 原样透传 / 非流式），OpenAI 格式，也接受 `x-api-key` 头。入口代码在 `src/relay.js`。
+- **路由与降级**：模型名可以是上游的模型名（如 `deepseek-chat`）、`服务商id/模型`（如 `p_ab12/deepseek-chat`），或管理里配的别名；多个候选按优先级（数字大的先试）依次尝试，429 / 5xx / 超时 / 连不上会自动换下一个上游（换之前不会给客户端写任何字节）。上游目前支持 OpenAI 兼容格式（DeepSeek、OpenRouter、Ollama 等）；`anthropic` / `responses` 格式暂只供知远自己对话用，不参与中转。
+- **子 Key**：`POST /api/relay/keys` 生成，只在生成时返回一次明文（落盘只存 SHA-256）；可设 可用模型、每分钟请求数、每日 token、每日费用（元）、到期时间，可停用/删除。某个 Key 的 `rpm` 为 0 时沿用全局 `defaultRpm`（默认 60）。
+- **账本**：按 天 × Key × 模型 记请求数、token、估算费用（元；DeepSeek 两个模型内置参考价，可在 `settings.prices` 里补）；最近 300 条请求日志只在内存里，不存对话正文。
+- **管理接口**（`/api/relay/*`，`status` / `keys` / `providers/*` / `aliases/*` / `settings` / `usage` / `logs`）：本机直接可用；从其它地址访问要带管理员令牌——`data/relay.json` 里的 `adminToken`（或环境变量 `RELAY_ADMIN_TOKEN`），放在请求头 `x-relay-admin`。云端（`ALTARE=1`）启动时会把令牌打印在日志里。
+- **例子**：
+
+```bash
+curl http://127.0.0.1:7788/api/relay/keys -H 'content-type: application/json' -d '{"name":"Cursor","rpm":60}'
+curl http://127.0.0.1:7788/v1/chat/completions -H "Authorization: Bearer zy-…" -H 'content-type: application/json' \
+  -d '{"model":"deepseek-chat","messages":[{"role":"user","content":"你好"}]}'
+```
+
+- **配置与账本**：`data/relay.json`、`data/relay-usage.json`（随 `data/` 一起备份）。
+
 ## 记忆模型的规则（简述）
 
 完整的设计思路见论文：[知远中枢：仿生认知与生长记忆架构（PDF）](paper/知远中枢_仿生认知与生长记忆架构论文.pdf)。
