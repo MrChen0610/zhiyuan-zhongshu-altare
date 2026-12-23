@@ -118,6 +118,33 @@ curl http://127.0.0.1:7788/v1/chat/completions -H "Authorization: Bearer zy-…"
 
 - **配置与账本**：`data/relay.json`、`data/relay-usage.json`（随 `data/` 一起备份）。
 
+## 主动消息推送（推到微信 / 手机 / Webhook）
+
+知远中枢「主动说的话」和「回神 / 翻到 / 浮现 / 回过神」的过程，默认只显示在浏览器里；可以在 `data/push.json`（或 `/api/push/*` 接口）里配通道，把它们推到外面。实现在 `src/push.js`，由 `server.js` 的 `broadcast` 转成出站投递。
+
+- **推什么**：`speak` = `speakOut()` 主动说出的话（`spoke` 事件，含定时提醒、定好的事做完主动告诉你）；`trace` = 回神（`return`）、翻到/浮现（`surface`）、回过神等过程（`action`）。
+- **开关**：全局 `enabled`（默认开）、`speak`（默认开）、`trace`（默认关）；每个通道还有自己的 `enabled` / `speak`（默认开）/ `trace`（默认关）。全局和通道都开才会投递。
+- **通道类型**（`type`）：
+  - `webhook`：通用 POST，body 为 `{"source":"zhiyuanzhongshu","kind":"speak|trace|test","title":"…","text":"…","at":"ISO 时间"}`，可带自定义 `headers`（字符串 `Key: Value` 每行一个，或对象）
+  - `wecom`：企业微信群机器人（填群机器人 webhook 地址）
+  - `bark`：iOS Bark（填 `https://api.day.app/<你的 key>`）
+  - `telegram`：填 `token`（Bot Token）和 `chatId`
+  - `serverchan`：填 `token`（Server酱 SendKey）
+- **管理接口**（`/api/push/*`）：`GET status`、`POST channels/save`、`POST channels/delete`、`POST settings`、`POST test`。本机直接可用；远程要带 `x-relay-admin` 管理员令牌（与中转站同一个）。状态接口不回显完整地址/令牌（只给 `hint`），更新通道时不传 `url`/`token` 会沿用原来的。
+- **投递结果**：最近 100 条在内存里（`GET /api/push/status` 的 `recent`），企业微信 / Telegram / Bark / Server酱 的“HTTP 200 但业务报错”会按失败记录并写原因；单次超时 8 秒。
+- **例子**：
+
+```bash
+# 加一个企业微信群机器人通道（url 换成你的机器人 webhook 地址）
+curl http://127.0.0.1:7788/api/push/channels/save -H 'content-type: application/json' \
+  -d '{"name":"公司群","type":"wecom","url":"https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…"}'
+# 把过程轨迹也推出去：全局打开 trace，再把该通道的 trace 也打开（不传 url 沿用原地址）
+curl http://127.0.0.1:7788/api/push/settings -H 'content-type: application/json' -d '{"trace":true}'
+curl http://127.0.0.1:7788/api/push/channels/save -H 'content-type: application/json' -d '{"id":"c_…","type":"wecom","trace":true}'
+# 发一条测试
+curl http://127.0.0.1:7788/api/push/test -H 'content-type: application/json' -d '{}'
+```
+
 ## 记忆模型的规则（简述）
 
 完整的设计思路见论文：[知远中枢：仿生认知与生长记忆架构（PDF）](paper/知远中枢_仿生认知与生长记忆架构论文.pdf)。

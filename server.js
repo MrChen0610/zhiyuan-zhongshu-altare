@@ -109,6 +109,7 @@ const selfcode = createSelfcode({ root: __dirname, data: DATA, runTests: nodeTes
 setSelfcode(selfcode);
 // 用户所在的时区：浏览器打开时告诉过的，按那边的钟算几点、今天昨天；没告诉过用服务器的
 const { createRelay } = require('./src/relay');
+const { createPush } = require('./src/push');
 const zone = require('./src/zone');
 zone.setZone(load(FILES.zone, {}).name);
 // 对方发来的文件：文字存在数据库里
@@ -458,6 +459,22 @@ function getKernelFeed() {
   kernelFeedCache = out;
   return out;
 }
+// 主动消息推送（在后面创建）：把「主动说的话」和「回神/翻开/浮现/过程」事件推到外面
+let pushBox = null;
+function pushEvent(event) {
+  if (!pushBox) return;
+  try {
+    if (event.type === 'spoke' && Array.isArray(event.parts) && event.parts.length) {
+      pushBox.notify('speak', '知远中枢 · 主动说话', event.parts.join('\n'));
+    } else if (event.type === 'return') {
+      pushBox.notify('trace', '知远中枢 · 回神', `隔了 ${event.ago}，先翻翻手边的 ${event.desk} 件事，这段时间经历了 ${event.lived} 件事`);
+    } else if (event.type === 'surface' && Array.isArray(event.items) && event.items.length) {
+      pushBox.notify('trace', event.returning ? '知远中枢 · 翻到' : '知远中枢 · 浮现', event.items.map((i) => `「${i.title}」`).join(''));
+    } else if (event.type === 'action' && event.text) {
+      pushBox.notify('trace', '知远中枢 · 过程', String(event.text));
+    }
+  } catch { /* 推送失败不影响主流程 */ }
+}
 function broadcast(event) {
   if (event.type === 'doing') {
     const label = String(event.text || '').trim() || (event.tool && DOING[event.tool]) || '';
@@ -465,6 +482,7 @@ function broadcast(event) {
     return;
   }
   if (clients.size) writeEvents(`data: ${JSON.stringify(event)}\n\n`);
+  pushEvent(event);
 }
 function writeEvents(line) {
   for (const res of clients) {
@@ -1831,6 +1849,8 @@ async function memoryProfile(force = false) {
 // 中转站：把知远中枢变成 OpenAI 兼容的模型网关（/v1/* 对外，用子 Key 鉴权；/api/relay/* 管理）
 const relay = createRelay({ dataDir: DATA, getMainConfig: () => config });
 if (process.env.ALTARE === '1') console.log(`[中转站] 远程管理令牌：${relay.adminToken()}（请求头 x-relay-admin）`);
+// 主动消息推送：把「主动说的话」和「回神 / 浮现 / 过程」推向微信、Webhook、手机
+pushBox = createPush({ dataDir: DATA, adminAllowed: (req) => relay.adminAllowed(req) });
 
 const server = http.createServer(async (req, res) => {
   res.setHeader('cache-control', 'no-store');
@@ -1953,6 +1973,7 @@ const server = http.createServer(async (req, res) => {
       return source ? send(res, 200, source) : send(res, 404, { error: '不存在' });
     }
     if (url.pathname.startsWith('/api/relay/')) return relay.handleAdmin(req, res, url);
+    if (url.pathname.startsWith('/api/push/')) return pushBox.handleAdmin(req, res, url);
     const route = routes[`${req.method} ${url.pathname}`];
     if (route) return send(res, 200, await route(req.method === 'POST' ? await readJson(req, BODY_MAX) : {}, req));
     if (url.pathname.startsWith('/api/')) return send(res, 404, { error: '没有这个接口' });
