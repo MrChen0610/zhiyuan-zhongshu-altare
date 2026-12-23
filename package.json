@@ -1,0 +1,15 @@
+{
+  "name": "zhiyuanzhongshu",
+  "version": "2.3.38",
+  "description": "知远中枢 ZHIYUANZHONGSHU：会自己长记忆的 AI 伙伴（本机版，Beta）",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node start.js --no-open",
+    "setup": "node setup.js",
+    "build": "node build.js",    "test": "node --test test/*.test.js"
+  }
+}

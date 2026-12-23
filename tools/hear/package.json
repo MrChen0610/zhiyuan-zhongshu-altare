@@ -1,0 +1,6 @@
+{
+  "name": "growing-memory-hear",
+  "private": true,
+  "description": "本地听写：SenseVoice（中英日韩粤）+ Silero VAD，只在本机跑、不联网",
+  "dependencies": { "sherpa-onnx-node": "2.0.3" }
+}

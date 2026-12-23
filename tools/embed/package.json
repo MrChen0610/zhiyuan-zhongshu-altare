@@ -1,0 +1,6 @@
+{
+  "name": "growing-memory-embed",
+  "private": true,
+  "description": "本地小模型：把句子变成向量，帮记忆按意思找起点",
+  "dependencies": { "@huggingface/transformers": "3.8.1" }
+}

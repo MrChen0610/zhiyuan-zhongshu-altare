@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>知远中枢</title>
+<script>
+// 预览面板或编辑器以静态方式打开本页时（file:// 或预览服务的 /static-html/），站内绝对路径的样式和模块脚本
+// 都加载不到，页面会变成没有样式的半成品。这里自动跳到本机正在运行的服务（桌面版固定 7788 端口），
+// 看到的就是完整页面；通过知远中枢服务正常访问时这段不执行，不影响运行。
+if (location.protocol === 'file:' || location.pathname.startsWith('/static-html/')) location.replace('http://127.0.0.1:7788/');
+</script>
+<!-- 横着的平板：按电脑的宽度排版（和电脑上一模一样），浏览器整页缩放到正好铺满屏幕；竖着拿还是按屏幕宽度来 -->
+<script>(() => {
+  const tablet = matchMedia('(pointer: coarse)').matches && !/Mobi|iPhone|iPod/i.test(navigator.userAgent) && Math.min(screen.width, screen.height) >= 600;
+  if (!tablet) return;
+  const meta = document.querySelector('meta[name=viewport]');
+  const DESK = 1280;
+  const fit = () => {
+    const wide = matchMedia('(orientation: landscape)').matches;
+    const w = Math.max(screen.width, screen.height);
+    meta.content = wide && w < DESK ? `width=${DESK}, viewport-fit=cover, interactive-widget=resizes-content` : 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content';
+  };
+  fit();
+  matchMedia('(orientation: landscape)').addEventListener('change', fit);
+})();</script>
+<script>try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}</script>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" type="image/png" href="/favicon.png">
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
+</head>
+<body>
+<!-- 控制台：顶栏（它的状态读数和钟）/ 左栏模块和会话 / 中间对话或脑图 / 右栏它现在的样子和经过 / 底栏递质。手机上：中间一屏，底下一排模块 -->
+<!-- 整屏动画层：它睡着时整屏暗一下 -->
+<div id="fx" aria-hidden="true"></div>
+<header id="top" class="top">
+  <div id="herBadge" class="badge" aria-hidden="true"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="3 58 507 396" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M246.0 79.5Q244.5 62.3 242.0 87.5Q239.5 112.7 236.4 130.3Q233.3 147.8 230.6 156.1Q227.9 164.5 225.7 168.3Q223.4 172.2 221.8 174.1Q220.2 175.9 217.0 178.5Q213.9 181.1 210.1 183.0Q206.3 184.9 183.1 193.0Q159.9 201.2 149.6 205.4Q139.3 209.6 124.4 216.5Q109.5 223.4 97.0 230.0Q84.6 236.6 74.2 243.1Q63.9 249.6 53.0 257.8Q42.1 266.0 34.8 273.2Q27.5 280.4 23.7 285.8Q19.9 291.2 18.4 294.6Q16.8 298.0 15.8 301.6Q14.9 305.3 14.9 309.5Q15.0 313.7 15.9 316.6Q16.8 319.5 18.8 322.4Q20.7 325.4 23.2 327.6Q25.6 329.8 29.2 331.9Q32.9 334.0 36.7 335.4Q40.6 336.9 50.5 338.8Q60.4 340.7 73.7 341.1Q87.1 341.5 102.8 340.3Q118.4 339.1 137.1 336.1Q155.8 333.2 156.3 332.6Q156.7 332.0 156.3 331.7Q155.9 331.5 141.7 331.1Q127.6 330.8 117.7 329.6Q107.8 328.4 100.6 326.5Q93.3 324.6 87.8 322.2Q82.2 319.8 77.5 316.0Q72.9 312.3 70.3 308.0Q67.7 303.7 67.0 298.8Q66.3 293.8 67.9 288.2Q69.5 282.6 73.3 276.6Q77.2 270.6 83.9 263.9Q90.6 257.2 99.8 249.9Q109.0 242.7 121.1 234.9Q133.1 227.1 146.1 220.2Q159.0 213.2 169.4 208.8Q179.8 204.3 193.1 200.4Q206.4 196.6 213.0 195.5Q219.6 194.5 220.0 194.9Q220.4 195.3 215.8 210.5Q211.2 225.7 207.3 236.8Q203.4 247.8 193.5 271.5Q183.6 295.2 178.6 305.5Q173.6 315.8 167.6 326.5Q161.5 337.3 155.6 346.3Q149.7 355.3 144.3 362.5Q138.9 369.7 132.9 377.0Q126.8 384.3 119.9 391.5Q112.9 398.8 106.7 404.3Q100.4 409.9 91.9 416.0Q83.5 422.1 76.5 426.1Q69.4 430.1 63.2 433.0Q56.9 436.0 49.7 438.7Q42.5 441.4 33.5 443.8Q24.5 446.3 15.7 448.0Q6.9 449.8 42.8 449.7Q78.7 449.6 89.0 449.0Q99.3 448.3 108.8 446.5Q118.4 444.6 126.0 442.3Q133.6 440.0 140.8 436.9Q148.1 433.9 154.6 430.1Q161.1 426.3 166.3 422.3Q171.4 418.3 174.1 415.6Q176.8 412.9 180.4 408.2Q184.1 403.5 187.4 397.9Q190.6 392.4 194.7 382.4Q198.8 372.3 205.2 351.9Q211.6 331.5 214.5 324.9Q217.5 318.3 220.2 313.8Q222.9 309.2 226.1 305.2Q229.3 301.2 233.1 298.1Q236.9 295.0 240.8 293.2Q244.8 291.5 248.5 290.9Q252.2 290.4 255.1 290.9Q258.1 291.4 261.4 293.1Q264.6 294.7 266.8 296.7Q269.1 298.7 271.7 302.2Q274.4 305.7 278.6 314.3Q282.9 323.0 290.8 345.8Q298.6 368.5 303.9 380.4Q309.3 392.3 313.0 398.4Q316.8 404.6 320.9 409.7Q325.0 414.7 329.5 419.0Q334.0 423.3 339.6 427.3Q345.2 431.3 351.9 434.8Q358.7 438.3 366.3 441.1Q373.8 443.8 380.3 445.4Q386.7 446.9 394.3 448.0Q402.0 449.1 413.4 449.7Q424.9 450.2 465.5 450.0Q506.1 449.7 492.3 447.5Q478.6 445.2 467.5 442.2Q456.5 439.1 445.4 434.5Q434.3 429.9 423.4 423.4Q412.4 416.8 401.9 408.5Q391.5 400.2 382.4 391.3Q373.4 382.4 362.5 369.6Q351.5 356.9 342.0 343.8Q332.5 330.8 324.3 317.6Q316.1 304.4 307.7 288.4Q299.2 272.4 292.1 256.3Q284.9 240.1 278.0 221.4Q271.1 202.7 266.5 187.1Q261.9 171.5 257.3 151.2Q252.7 131.0 250.1 113.8Q247.4 96.6 246.0 79.5ZM436.0 130.6Q428.1 130.3 412.7 131.3Q397.4 132.4 379.1 135.8Q360.7 139.2 340.9 144.6Q321.1 150.0 294.2 158.9Q267.3 167.9 267.9 170.2Q268.4 172.5 269.1 173.1Q269.8 173.6 285.1 170.2Q300.4 166.8 311.4 164.9Q322.5 162.9 335.5 161.4Q348.5 159.9 359.5 159.5Q370.6 159.1 377.5 159.5Q384.4 159.9 391.2 161.1Q398.0 162.2 403.3 164.1Q408.7 166.0 412.5 168.3Q416.3 170.6 419.4 174.0Q422.6 177.3 424.2 181.3Q425.9 185.4 426.2 190.3Q426.6 195.2 425.1 201.3Q423.7 207.4 421.4 212.4Q419.0 217.3 415.1 223.2Q411.1 229.2 406.7 234.3Q402.3 239.5 393.8 248.2Q385.3 256.9 374.6 265.7Q364.0 274.6 355.6 280.4Q347.3 286.2 336.6 292.7Q326.0 299.3 325.8 299.6Q325.6 300.0 326.6 299.6Q327.6 299.3 342.7 292.3Q357.8 285.3 373.6 276.9Q389.3 268.6 404.0 259.6Q418.6 250.6 431.1 241.6Q443.5 232.6 453.3 224.5Q463.2 216.3 472.1 207.3Q481.0 198.3 485.8 192.0Q490.5 185.6 493.7 178.9Q496.9 172.2 497.6 167.4Q498.2 162.7 497.4 158.7Q496.5 154.6 494.2 151.2Q491.9 147.7 487.8 144.5Q483.7 141.4 477.9 138.8Q472.1 136.2 464.4 134.4Q456.8 132.5 450.4 131.7Q444.0 130.9 436.0 130.6Z"/></svg></div>
+  <button type="button" id="sideToggle" class="qbtn" aria-pressed="false" aria-controls="side" title="模块和会话"><svg class="ico sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg><b>菜单</b></button>
+  <div class="brand">
+    <h1 class="l1"><span>知远中枢</span> <i><span class="slash">/ </span><span id="herName">知远中枢</span></i></h1>
+    <div class="l2" id="brandSub">ZHIYUANZHONGSHU</div>
+  </div>
+  <div id="statusPill" class="chips">
+    <span class="chip" id="chipState"><span class="dot" id="stateDot"></span><span class="k" id="stateEn">AWAKE</span><span id="state" role="status" data-state="awake">醒着</span></span>
+    <span class="chip wide-only"><span class="k">MEM</span><span class="v num" id="topMem">–</span></span>
+    <span class="chip wide-only"><span class="k">TUNNEL</span><span class="v num" id="topTunnels">–</span></span>
+    <span class="chip wide-only"><span class="k">THOUGHT</span><span class="v num" id="topThoughts">–</span></span>
+    <span class="chip mini wide-only" title="最近一分钟它有多忙：想事的时候往上走"><span class="k">LOAD</span><canvas id="hudLine" aria-hidden="true"></canvas></span>
+    <span class="chip mini wide-only" title="想事的时候方块一格格亮起来，神经元亮起时跟着闪"><span class="k">CELL</span><canvas id="hudGrid" aria-hidden="true"></canvas></span>
+    <span class="chip mini wide-only" title="听、看、记 → 想 → 说、存：想事的时候带子亮起来，有光点顺着流"><span class="k">FLOW</span><canvas id="hudFlow" aria-hidden="true"></canvas></span>
+    <button type="button" class="chip alert" id="topAlert" hidden title="出错的次数，点一下看经过"><span class="k">ALERT</span><span class="v num" id="topAlertN">00</span></button>
+  </div>
+  <div class="clock" id="clock" title="">
+    <span class="t num" id="clockTime">–</span>
+    <span class="s" id="clockSub">ITS CLOCK // 它的钟</span>
+  </div>
+  <button type="button" id="globalSearchBtn" class="qbtn top-search" title="全局搜索（Ctrl+K）：记忆、图书馆、资料、文件、技能、做法、日程" aria-keyshortcuts="Control+K"><svg class="ico sm" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.4"/><path d="M10.3 10.3L14 14"/></svg><b>搜索</b><kbd>Ctrl K</kbd></button>
+  <button type="button" id="stateToggle" class="qbtn" aria-pressed="false" title="它现在的样子">STATE <b>状态</b></button>
+  <button type="button" id="openPrefs" class="avatar-btn me" aria-label="设置" title="设置"><span class="avatar-face"></span></button>
+</header>
+
+<div id="body">
+  <nav id="side" class="side" aria-label="模块和会话">
+    <div class="side-h">
+      <div class="n"><span class="sq"></span><span id="herNameSide">知远中枢</span></div>
+      <div class="s" id="sideSub">SESSION / 记忆体</div>
+    </div>
+    <div class="side-nav" id="sideNav">
+    <div class="lab">MODULES // <b>模块</b></div>
+    <button type="button" class="nav" id="tabChat" aria-pressed="true" title="对话：和知远中枢聊天"><span class="no">01</span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H6l-4 3V3z"/></svg><span class="tx"><span class="en">DIALOG</span><small>对话</small></span></button>
+    <button type="button" class="nav" id="tabWork" aria-pressed="false" title="独立工作台：默认工作模式，输出完整结构化文档与 PPT / PDF / Word / Excel"><span class="no">02</span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="4.5" width="11" height="8"/><path d="M6 4.5V3h4v1.5M2.5 8h11"/></svg><span class="tx"><span class="en">WORKSPACE</span><small>工作</small></span></button>
+    <button type="button" class="nav brain-only" id="tabBrain" aria-pressed="false" title="脑图：三维神经网，一个球是一件事，线是隧道"><span class="no">08</span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="4" r="1.6"/><circle cx="3.5" cy="11.5" r="1.6"/><circle cx="12.5" cy="11.5" r="1.6"/><path d="M7.1 5.4L4.4 10.1M8.9 5.4l2.7 4.7M5.1 11.5h5.8"/></svg><span class="tx"><span class="en">NEURAL MAP</span><small>脑图</small></span></button>
+    <button type="button" class="nav" id="openNotebook" title="它的图书馆：它自己写的一本本书与篇目"><span class="no">09</span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h3v11h-3zM6.5 2.5h3v11h-3zM10.5 3.5l2.8-.6 1.2 10.2-2.8.6z"/></svg><span class="tx"><span class="en">LIBRARY</span><small>图书馆</small></span><span class="ct num" id="bookCount"></span></button>
+    <button type="button" class="nav" id="openGallery" title="它画的画和截的网页"><span class="no">10</span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10"/><circle cx="5.5" cy="6.2" r="1"/><path d="M2.5 11.5l3.2-3.2 2.4 2.2 2.2-2.2 3.2 3.2"/></svg><span class="tx"><span class="en">GALLERY</span><small>图片</small></span><span class="ct num" id="galleryCount"></span></button>
+    <button type="button" class="nav" id="openFiles" title="它交的文件、资料库、定好的事"><span class="no">11</span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h4.5l1.5 1.5H14V13H2V4z"/><path d="M5 9h6M5 11h4"/></svg><span class="tx"><span class="en">FILES</span><small>资料</small></span><span class="ct num" id="filesCount"></span></button>
+    <button type="button" class="nav" id="tabPrefs"><span class="no">12</span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.4"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/></svg><span class="tx"><span class="en">SETTINGS</span><small>设置</small></span></button>
+    <button type="button" class="nav" id="tabHub" aria-pressed="false" title="中枢总览：产品矩阵（知远中枢 / 智能协助台 / 项目协同台 / 官网后台）、快捷提问与最近经历"><span class="no">13</span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.4"/><circle cx="8" cy="8" r="2"/><path d="M8 1v2.2M8 12.8V15M1 8h2.2M12.8 8H15"/></svg><span class="tx"><span class="en">HUB</span><small>中枢</small></span></button>
+    <button type="button" class="nav" id="tabTools" aria-pressed="false" title="智能工具：公式助手、文本摘要、表格转换、数据导出（纯前端，不经过模型、不联网）"><span class="no">14</span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11"/><path d="M5.5 5.5h5M5.5 8.5h2M8.5 8.5h2M5.5 11.2h5"/></svg><span class="tx"><span class="en">TOOLBOX</span><small>工具</small></span></button>
+    <button type="button" class="nav" id="tabAdvisor" aria-pressed="false" title="诊断与建议：依据记忆、用量、经历流与技能状态做体检，给出可跟进的建议"><span class="no">15</span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/></svg><span class="tx"><span class="en">ADVISOR</span><small>诊断</small></span></button>
+    <button type="button" class="nav" id="tabWeekly" aria-pressed="false" title="每周报告：最近 7 天对话、用量费用、经历流与交付，可复制 Markdown"><span class="no">16</span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5h11M4.5 13.5V9M8 13.5V5M11.5 13.5V7"/></svg><span class="tx"><span class="en">WEEKLY</span><small>周报</small></span></button>
+    <button type="button" class="nav" id="tabMemory" aria-pressed="false" title="记忆管理：搜索、筛选、查看、忘掉、整理睡眠"><span class="no">17</span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10"/><path d="M5.5 8h5M8 5.5v5"/></svg><span class="tx"><span class="en">MEMORY</span><small>记忆</small></span></button>
+    </div>
+    <div id="sessions" hidden>
+      <div class="lab mine-head">MINE // <b>我的对话</b></div>
+      <ul id="sessionList" role="list"></ul>
+      <div class="new-hub-wrap" id="newHubWrap">
+        <button type="button" id="openNewHub" class="new-hub-trigger" title="新建中枢（独立大脑）">+ 新建中枢</button>
+        <form id="newSession" class="new-session" hidden>
+          <input id="newSessionName" maxlength="20" placeholder="新中枢名字（独立大脑）" aria-label="新中枢的名字（可不填）">
+          <button type="submit" class="qbtn" title="确认新建"><svg class="ico sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><b>建</b></button>
+        </form>
+      </div>
+    </div>
+    <div id="regionsBox" class="brain-only">
+      <div class="lab">REGIONS // <b>脑区</b></div>
+      <ul id="regionList" role="list"></ul>
+      <div class="lab kind-lab">KINDS // <b>记忆类型</b></div>
+      <ul id="kindList" role="list"></ul>
+    </div>
+    <div class="side-f">
+      <div class="r"><span class="dot" id="linkDot"></span><span id="linkState">ONLINE</span></div>
+      <div class="m" id="hubLine">VER // –</div>
+      <div class="m">ALT + 1…6 SWITCH MODULE</div>
+    </div>
+  </nav>
+
+  <main id="work" class="work">
+    <div class="page-h">
+      <span class="code" id="pageCode">DLG-01</span>
+      <span class="t" id="pageTitle">DIALOG</span>
+      <span class="sub" id="pageSub">/ 对话</span>
+      <span class="meta"><span id="pageMeta"></span><span class="sq"></span></span>
+    </div>
+    <div class="host">
+      <div id="hudBanner" class="hud-banner" aria-hidden="true" hidden><span class="hb-tag" id="hudTag"></span><span class="hb-text" id="hudText"></span></div>
+      <div class="kpis" id="kpis">
+        <div class="kpi key"><span class="lab">ENERGY // <b>精力</b></span><span class="v" id="kEnergy">–</span><span class="c" id="kEnergyC"></span></div>
+        <div class="kpi"><span class="lab">MOOD // <b>心境</b></span><span class="v cn" id="kMood">–</span><span class="c" id="kMoodC"></span></div>
+        <div class="kpi"><span class="lab">MEMORY // <b>记得</b></span><span class="v" id="kMem">–</span><span class="c" id="kMemC"></span></div>
+        <div class="kpi wide-only"><span class="lab">TUNNELS // <b>隧道</b></span><span class="v" id="kTun">–</span><span class="c" id="kTunC"></span></div>
+        <div class="kpi wide-only"><span class="lab">THOUGHTS // <b>念头</b></span><span class="v" id="kTho">–</span><span class="c" id="kThoC"></span></div>
+      </div>
+
+      <section id="chatPanel" class="pnl" aria-label="对话">
+        <div class="pnl-h">
+          <span class="code" id="chatPanelCode">LOG-02</span>
+          <span class="t" id="chatPanelTitle"><span class="en">CONVERSATION</span>/ 对话记录</span>
+          <span class="r" id="logMeta"></span>
+        </div>
+        <div id="log" aria-live="polite"></div>
+        <form id="composer" class="inp">
+          <div id="pending" hidden></div>
+          <input id="file" type="file" accept="image/*" multiple hidden>
+          <input id="docFile" type="file" accept=".txt,.md,.markdown,.pdf,.docx,.pptx,.csv,.tsv,.json,.xlsx,.png,.jpg,.jpeg,.webp,.bmp,text/plain,text/markdown,text/csv,application/json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/png,image/jpeg,image/webp,image/bmp" multiple hidden>
+          <div id="quoting" hidden><span></span><button type="button" id="unquote" title="不引用了" aria-label="取消引用">×</button></div>
+          <div id="inputBox"><span class="prompt" aria-hidden="true">&gt;</span><textarea id="input" rows="1" placeholder="和它说点什么…" aria-label="发消息"></textarea></div>
+          <div class="row">
+            <button type="button" id="more" class="qbtn compact-only" aria-label="图片、文件" aria-expanded="false" aria-controls="toolRow">＋ <b>附件</b></button>
+            <div id="toolRow">
+              <button type="button" id="attach" class="qbtn" title="选一张图片给它看，也可以直接粘贴或拖进来"><svg class="ico sm" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10"/><circle cx="5.5" cy="6.2" r="1"/><path d="M2.5 11.5l3.2-3.2 2.4 2.2 2.2-2.2 3.2 3.2"/></svg><b>图片</b></button>
+              <button type="button" id="attachDoc" class="qbtn" title="发一个文件给它读：txt、md、pdf（含扫描件）、docx、pptx、csv、json、xlsx、图片，最多 8MB"><svg class="ico sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4V2zm5 0v3h3"/></svg><b>文件</b></button>
+              <button type="button" id="shot" class="qbtn" title="截一张屏幕，附在这条消息上。发送前可以移除"><svg class="ico sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5V3h2M12 3h2v2M14 11v2h-2M4 13H2v-2"/><rect x="5.5" y="5.5" width="5" height="5"/></svg><b>截图</b></button>
+            </div>
+            <button type="button" id="mic" class="qbtn" hidden title="按一下开始说话，再按一下停；说的话会变成字填进输入框"><svg class="ico sm" viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="2" width="4" height="8" rx="2"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14.5"/></svg><b>语音</b></button>
+            <button type="button" id="callBtn" class="qbtn" hidden title="通话：直接用嘴和它聊，说完停一下它就会回，回复会念出来"><svg class="ico sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 2.5 3 2.8c-.4 2.6.6 5.4 2.6 7.5s4.9 3.1 7.5 2.6l.3-2.2-2.6-1.2-1.3 1.2c-1.4-.6-2.8-2-3.4-3.4l1.2-1.3z"/></svg><b>通话</b></button>
+            <span id="gearWrap">
+              <button type="button" id="gearBtn" class="qbtn compact-only" aria-expanded="false" aria-controls="gearPop" title="思考挡位"><svg class="ico sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5a5.5 5.5 0 0 1 11 0"/><path d="M8 11.5l2.6-3.6"/></svg><b id="gearBtnName">自动</b></button>
+              <label id="gearPop" title="思考挡位：往右拖，它想得越深">
+                <span class="gl">THINK</span>
+                <input type="range" id="gear" min="0" max="4" step="1" value="0" aria-label="思考挡位">
+                <b id="gearName">自动</b>
+                <span class="gticks" aria-hidden="true"><i>自动</i><i>快速</i><i>正常</i><i>深思</i><i>超频</i></span>
+                <small id="gearWhen"></small>
+              </label>
+            </span>
+            <span class="hint wide-only">ENTER 发送 · SHIFT+ENTER 换行</span>
+            <button type="button" id="stop" class="qbtn" hidden><svg class="ico sm" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" fill="currentColor" stroke="none"/></svg><b>停止</b></button>
+            <button type="submit" id="send" class="go" title="发送（Enter），换行用 Shift+Enter">发送<span>SEND</span><svg class="ico sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h10M9 4l4 4-4 4"/></svg></button>
+          </div>
+        </form>
+      </section>
+
+      <section id="stage" class="pnl brain-only" aria-label="脑图">
+        <div class="pnl-h">
+          <span class="code">MAP-01</span>
+          <span class="t"><span class="en">NEURAL MAP</span>/ 脑图</span>
+          <span class="r" id="tools" hidden>
+            <button type="button" id="toggleHud" class="qbtn on" aria-pressed="true" title="显示或隐藏底部神经元、情绪与递质面板">HUD <b>生理面板</b></button>
+            <button type="button" id="toggleRegions" class="qbtn on" aria-pressed="true" title="显示或隐藏脑区的名字">REGIONS <b>脑区</b></button>
+            <button type="button" id="toggleLabels" class="qbtn" aria-pressed="false">LABELS <b>隐藏文字</b></button>
+            <button type="button" id="fit" class="qbtn">FIT <b>适配</b></button>
+          </span>
+        </div>
+        <div class="screen frame-b">
+          <canvas id="scene"></canvas>
+          <div id="labels"></div>
+          <div id="tip" hidden></div>
+          <span class="tick tl"></span><span class="tick tr2"></span><span class="tick bl"></span><span class="tick br"></span>
+          <div class="readout" id="readout"></div>
+          <div class="brain-find" id="brainFind">
+            <svg class="ico sm" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.4"/><path d="M10.3 10.3L14 14"/></svg>
+            <input id="brainFindQ" type="search" autocomplete="off" spellcheck="false" placeholder="找一件事…（/）" aria-label="在脑图里查找神经元" aria-controls="brainFindList">
+            <span id="brainFindN" aria-live="polite"></span>
+            <div class="brain-find-list" id="brainFindList" role="listbox" aria-label="匹配的神经元" hidden></div>
+          </div>
+          <div class="brain-focus" id="brainFocus" hidden><span id="brainFocusText"></span><button type="button" id="brainFocusClear">恢复全部</button></div>
+          <div class="brain-hud" id="brainHud" aria-label="脑图生理读数">
+            <section class="bh-sec bh-neurons">
+              <div class="lab"><span>NEURONS // <b>神经元</b></span><span id="litCount"></span></div>
+              <div class="grid-act" id="cells" title="每一格是一个神经元：越亮越清楚、越活跃；红的是刚刚亮过的"></div>
+            </section>
+            <section class="bh-sec bh-rings">
+              <div class="lab"><span>EMOTION // <b>基础情绪</b></span><span id="moodText"></span></div>
+              <div class="rings rings-4" id="emoRings">
+                <div class="ring" data-k="emo_喜" title="喜"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20" pathLength="100"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/><circle class="cut" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="rv"><span class="n">0</span><small>%</small></b></div><span class="rk">喜</span></div>
+                <div class="ring" data-k="emo_怒" title="怒"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20" pathLength="100"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/><circle class="cut" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="rv"><span class="n">0</span><small>%</small></b></div><span class="rk">怒</span></div>
+                <div class="ring" data-k="emo_忧" title="忧"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20" pathLength="100"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/><circle class="cut" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="rv"><span class="n">0</span><small>%</small></b></div><span class="rk">忧</span></div>
+                <div class="ring" data-k="emo_悲" title="悲"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20" pathLength="100"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/><circle class="cut" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="rv"><span class="n">0</span><small>%</small></b></div><span class="rk">悲</span></div>
+              </div>
+              <div id="moodInfo" class="notes"></div>
+            </section>
+            <section class="bh-sec bh-rings">
+              <div class="lab"><span>NEUROMOD // <b>递质</b></span><span>BASE 50%</span></div>
+              <div class="rings rings-4" id="chemRings">
+                <div class="ring" data-k="chem_da" title="多巴胺 DA"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20" pathLength="100"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/><circle class="cut" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="rv"><span class="n">50</span><small>%</small></b></div><span class="rk">DA</span></div>
+                <div class="ring" data-k="chem_ne" title="去甲肾上腺素 NE"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20" pathLength="100"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/><circle class="cut" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="rv"><span class="n">50</span><small>%</small></b></div><span class="rk">NE</span></div>
+                <div class="ring" data-k="chem_ach" title="乙酰胆碱 ACH"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20" pathLength="100"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/><circle class="cut" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="rv"><span class="n">50</span><small>%</small></b></div><span class="rk">ACH</span></div>
+                <div class="ring" data-k="chem_ht" title="血清素 5-HT"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20" pathLength="100"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/><circle class="cut" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="rv"><span class="n">50</span><small>%</small></b></div><span class="rk">5-HT</span></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section id="hubPanel" class="pnl hub-panel" aria-label="中枢总览"></section>
+      <section id="toolsPanel" class="pnl hub-panel" aria-label="智能工具"></section>
+      <section id="advisorPanel" class="pnl hub-panel" aria-label="诊断与建议"></section>
+      <section id="weeklyPanel" class="pnl hub-panel" aria-label="每周报告"></section>
+      <section id="memoryPanel" class="pnl hub-panel" aria-label="记忆管理"></section>
+
+      <dialog id="companyFeed" class="modpage" aria-labelledby="feedTitle">
+        <div class="pnl-h dlg-h"><span class="code">ALL-10</span><h2 id="feedTitle" class="t"><span class="en">ALL HANDS</span>/ 总对话</h2></div>
+        <p class="hint">全部员工对 AI 的提问和 AI 的回答都在这里，新的在上面。提问者只显示匿名代号（员工A、员工B…），不显示姓名、工号或账号；提问与回答按原文展示。自己的对话仍在左边「我的对话 → 总对话」。</p>
+        <div class="feed-head"><span id="feedMeta">加载中…</span><button type="button" id="feedRefresh" class="qbtn">刷新</button></div>
+        <div id="feedList" class="feed-list" role="log" aria-live="off" aria-label="总对话列表"></div>
+        <div class="feed-foot"><button type="button" id="feedClose" class="qbtn">‹ <b>返回</b></button></div>
+      </dialog>
+
+      <!-- 模块页（不是弹窗）：本子、图片、设置，和对话、脑图一样占中间这块 -->
+<dialog id="notebook" class="modpage" aria-label="它的图书馆">
+  <div class="pnl-h dlg-h"><span class="code">LIB-04</span><h2 class="t"><span class="en">LIBRARY</span>/ 它的图书馆</h2><span class="r" id="bookMeta"></span></div>
+  <div id="bookShelf" class="book-shelf" role="tablist" aria-label="图书馆书架"></div>
+  <div id="bookStage"></div>
+  <div class="row" id="bookBar">
+    <button type="button" id="bookToc" class="qbtn">目录</button>
+    <span class="grow"></span>
+    <button type="button" id="bookPrev" class="qbtn" title="上一页（←）">‹ 上一页</button>
+    <span id="bookPage" aria-live="polite"></span>
+    <button type="button" id="bookNext" class="qbtn" title="下一页（→）">下一页 ›</button>
+    <span class="grow"></span>
+    <button type="button" id="closeNotebook" class="qbtn">‹ <b>返回</b></button>
+  </div>
+</dialog>
+<dialog id="gallery" class="modpage" aria-label="它的图片">
+  <div class="row pnl-h dlg-h" id="galleryBar">
+    <span class="code">GAL-04</span>
+    <h2 id="galleryTitle" class="t">它的图片</h2>
+    <span class="grow"></span>
+    <button type="button" id="galleryBack" class="qbtn" hidden>‹ 全部</button>
+    <button type="button" id="closeGallery" class="qbtn">‹ <b>返回</b></button>
+  </div>
+  <div id="galleryGrid"></div>
+  <figure id="galleryView" hidden>
+    <div id="galleryFrame"><img id="galleryImg" alt=""></div>
+    <figcaption>
+      <button type="button" id="galleryPrev" class="qbtn" title="上一张（←）">‹</button>
+      <span id="galleryCaption" class="grow"></span>
+      <button type="button" id="galleryNext" class="qbtn" title="下一张（→）">›</button>
+    </figcaption>
+  </figure>
+</dialog>
+<dialog id="files" class="modpage" aria-labelledby="filesTitle">
+  <div class="row pnl-h dlg-h">
+    <span class="code">FIL-05</span>
+    <h2 id="filesTitle" class="t"><span class="en">FILES</span>/ 资料</h2>
+    <span class="grow"></span>
+    <button type="button" id="closeFiles" class="qbtn">‹ <b>返回</b></button>
+  </div>
+  <div id="filesBody" class="files-body"></div>
+</dialog>
+<dialog id="prefs" class="modpage" aria-labelledby="prefsTitle">
+  <div class="prefs-head pnl-h">
+    <span class="code">SET-06</span>
+    <h2 id="prefsTitle" class="t"><span class="en">SETTINGS</span>/ 设置</h2>
+    <button type="button" id="closePrefs" class="qbtn" aria-label="返回" title="返回">‹ <b>返回</b></button>
+  </div>
+  <div class="prefs-main">
+  <nav class="prefs-nav" role="tablist" aria-label="设置分页">
+    <button type="button" role="tab" id="tab-general" aria-controls="page-general" aria-selected="true" data-page="general">常规</button>
+    <button type="button" role="tab" id="tab-her" aria-controls="page-her" aria-selected="false" data-page="her">它</button>
+    <button type="button" role="tab" id="tab-api" aria-controls="page-api" aria-selected="false" data-page="api">API</button>
+    <button type="button" role="tab" id="tab-sound" aria-controls="page-sound" aria-selected="false" data-page="sound">声音</button>
+    <button type="button" role="tab" id="tab-skills" aria-controls="page-skills" aria-selected="false" data-page="skills">Skills</button>
+    <button type="button" role="tab" id="tab-plugins" aria-controls="page-plugins" aria-selected="false" data-page="plugins">插件</button>
+    <button type="button" role="tab" id="tab-learning" aria-controls="page-learning" aria-selected="false" data-page="learning">自学习</button>
+    <button type="button" role="tab" id="tab-world" aria-controls="page-world" aria-selected="false" data-page="world">天穹世界</button>
+    <button type="button" role="tab" id="tab-data" aria-controls="page-data" aria-selected="false" data-page="data">数据</button>
+    <button type="button" role="tab" id="tab-update" aria-controls="page-update" aria-selected="false" data-page="update">更新</button>
+  </nav>
+  <div class="prefs-body">
+  <div class="prefs-page" role="tabpanel" id="page-general" aria-labelledby="tab-general">
+    <section class="pref-group" aria-labelledby="gPerformance">
+      <h3 id="gPerformance">显示</h3>
+      <div class="pref-card">
+        <div class="pref">
+          <div class="pref-text"><b>亮 / 暗</b><p class="hint">默认跟着系统；只对这台设备生效</p></div>
+          <div class="seg theme-pick" role="group" aria-label="亮暗">
+            <button type="button" data-theme-pick="" aria-pressed="true">系统</button>
+            <button type="button" data-theme-pick="light" aria-pressed="false">亮</button>
+            <button type="button" data-theme-pick="dark" aria-pressed="false">暗</button>
+          </div>
+        </div>
+        <div class="pref">
+          <div class="pref-text"><b>界面音效</b><p class="hint">换页、发消息、它回话、出错、睡着和醒来时轻轻响一声；只记在这台浏览器里</p></div>
+          <button id="sfxSwitch" class="switch" role="switch" aria-checked="true" aria-label="界面音效">开</button>
+        </div>
+        <div class="pref">
+          <div class="pref-text"><b>低性能模式</b><p class="hint" id="performanceModeNote">只显示聊天，不加载 3D 脑图；适合低配置设备</p></div>
+          <button id="performanceMode" class="switch" role="switch" aria-checked="false" aria-label="低性能模式">关</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="prefs-page" role="tabpanel" id="page-her" aria-labelledby="tab-her" hidden>
+    <section class="pref-group" aria-labelledby="gName">
+      <h3 id="gName">名字</h3>
+      <div class="pref-card">
+        <div class="pref">
+          <div class="pref-text">
+            <b>左上角显示的名字</b>
+            <div class="voice-row"><input id="nameInput" maxlength="20" placeholder="知远中枢" aria-label="名字"><button id="nameSave" class="qbtn">保存</button></div>
+            <p class="hint voice-foot">只改页面上显示的，不会告诉它；留空就显示“知远中枢”<span id="nameNote"></span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pref-group" aria-labelledby="gPrompt">
+      <h3 id="gPrompt">提示词</h3>
+      <div class="pref-card">
+        <div class="pref">
+          <div class="pref-text">
+            <b>额外的提示词</b>
+            <textarea id="promptInput" class="prompt-input" rows="6" maxlength="4000" placeholder="想让它一直记着、照着做的话，写在这里" aria-label="额外的提示词"></textarea>
+            <div class="voice-row"><button id="promptSave">保存</button><span class="hint" id="promptCount"></span></div>
+            <p class="hint voice-foot"><span id="promptNote"></span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pref-group" aria-labelledby="gHer">
+      <h3 id="gHer">精力与困意</h3>
+      <div class="pref-card">
+        <div class="pref">
+          <div class="pref-text"><b>精力与困意</b><p class="hint">可选的仿生系统。默认关：它一直满血、不睡觉，攒下的念头说完话就整理进记忆。打开后它会累、会困，醒久了要睡觉，睡着时整理记忆。它知道是你开的</p></div>
+          <button id="fatigue" class="switch" role="switch" aria-checked="false" aria-label="精力与困意">关</button>
+        </div>
+        <div class="pref" id="forceSleepRow" hidden>
+          <div class="pref-text"><b>强制睡觉</b><p class="hint">马上去睡觉，整理念头。</p></div>
+          <div class="pref-actions"><button id="forceSleep" class="qbtn">去睡</button></div>
+        </div>
+      </div>
+    </section>
+    <section class="pref-group" aria-labelledby="gMethods">
+      <h3 id="gMethods">它总结的做法</h3>
+      <div class="pref-card" id="methodList"><p class="hint skill-empty">读取中…</p></div>
+      <p class="hint group-foot">它做成或做砸一类事以后自己写下的办法，下次遇到类似的事会翻出来照着做，做着发现不对会自己改。写什么、改不改都是它自己定的</p>
+    </section>
+  </div>
+  <div class="prefs-page" role="tabpanel" id="page-api" aria-labelledby="tab-api" hidden>
+    <section class="pref-group" aria-labelledby="gApi">
+      <h3 id="gApi">API 设置</h3>
+      <div class="pref-card api-pref-card">
+        <form id="settingsForm" class="api-settings-form" novalidate>
+          <p id="apiSourceNote" class="hint" hidden></p>
+          <div id="apiFields">
+          <label>服务商
+            <select id="preset"></select>
+          </label>
+          <label>接口格式
+            <select id="format">
+              <option value="deepseek">DeepSeek</option>
+              <option value="openai">OpenAI 兼容（/chat/completions）</option>
+              <option value="responses">OpenAI Responses（/responses）</option>
+              <option value="anthropic">Anthropic</option>
+            </select>
+          </label>
+          <label id="baseUrlField" hidden>接口地址 Base URL
+            <input id="baseUrl" required placeholder="https://api.example.com/v1" autocomplete="off">
+          </label>
+          <label>API Key
+            <input id="apiKey" type="password" autocomplete="off" placeholder="填写服务商给你的 API Key">
+          </label>
+          <label>模型
+            <span class="row">
+              <select id="modelSelect" class="grow"></select>
+              <button type="button" id="fetchModels" class="qbtn">获取列表</button>
+            </span>
+            <input id="model" hidden autocomplete="off" placeholder="输入模型名称">
+          </label>
+          <label>超频用的模型（可选）
+            <input id="deepModel" autocomplete="off" placeholder="留空就用上面的模型">
+          </label>
+          <p class="hint">思考挡位到「超频」时换成这个模型，比如同一家更强的推理模型。要和上面是同一家服务商、同一个 API Key。</p>
+          </div>
+          <div id="ownApiBox" class="own-api" hidden>
+            <label class="own-api-row"><input type="checkbox" id="ownApi"> 这个会话单独用一套 API</label>
+            <p class="hint" id="ownApiHint"></p>
+          </div>
+          <p id="apiStorageHint" class="hint">密钥以明文保存在本机 data 文件夹里，只会发送给你选择的服务商。</p>
+          <p id="settingsStatus" role="status"></p>
+          <div class="row">
+            <span class="grow"></span>
+            <button type="submit" id="saveTest">测试并保存</button>
+          </div>
+        </form>
+          <details id="visionBox">
+            <summary>看图模型（可选）</summary>
+            <form id="visionForm">
+            <p class="hint">留空就用上面的模型看图。上面的模型不支持图片时，在这里填一个支持的。图片和屏幕截图会发给这家服务商。</p>
+            <label>接口格式
+              <select id="visionFormat">
+                <option value="openai">OpenAI 兼容（/chat/completions）</option>
+              <option value="responses">OpenAI Responses（/responses）</option>
+                <option value="anthropic">Anthropic</option>
+              </select>
+            </label>
+            <label>接口地址 Base URL
+              <input id="visionUrl" placeholder="https://api.example.com/v1" autocomplete="off">
+            </label>
+            <label>API Key
+              <input id="visionKey" type="password" autocomplete="off">
+            </label>
+            <label>模型
+              <input id="visionModel" autocomplete="off">
+            </label>
+            <div class="row"><p id="visionStatus" class="hint grow" role="status"></p><button id="visionSave" type="submit" class="qbtn">保存看图模型</button></div>
+            </form>
+          </details>
+          <details id="searchBox">
+            <summary>搜索模型（可选）</summary>
+            <form id="searchForm">
+            <p class="hint">填了 <a href="https://tavily.com" target="_blank" rel="noopener noreferrer">Tavily</a> 的 API Key，它上网搜索时多一家给 AI 用的搜索引擎：按意思搜、结果更干净，能按时间和网站筛。它的搜索词会发给 Tavily，按 Tavily 的额度计费（注册有免费额度）。不填就只用免费的那几家。</p>
+            <label id="tavilyKeyLabel">Tavily API Key
+              <input id="tavilyKey" type="password" autocomplete="off" placeholder="tvly-…">
+            </label>
+            <p id="searchStatus" class="hint" role="status"></p>
+            <div class="row" id="searchButtons">
+              <button type="button" id="searchClear" class="qbtn" hidden>不用了</button>
+              <span class="grow"></span>
+              <button type="submit" id="searchSave" class="qbtn">测试并保存</button>
+            </div>
+            </form>
+          </details>
+          <details id="paintBox">
+            <summary>画图模型（可选）</summary>
+            <form id="paintForm">
+            <p class="hint">填了以后它多一样「用 AI 画图」：写一段描述，让画图模型画出来。用 OpenAI 兼容的 /images/generations 接口（OpenAI、硅基流动、智谱等都支持）。它写的描述会发给这家服务商，每画一张按服务商的价格收费。地址留空保存就是不用。</p>
+            <label>服务商
+              <select id="paintPreset"></select>
+            </label>
+            <label>接口地址 Base URL
+              <input id="paintUrl" placeholder="https://api.example.com/v1" autocomplete="off">
+            </label>
+            <label>API Key
+              <input id="paintKey" type="password" autocomplete="off">
+            </label>
+            <label>模型
+              <input id="paintModel" autocomplete="off" placeholder="比如 gpt-image-1">
+            </label>
+            <label>尺寸（可选）
+              <input id="paintSize" autocomplete="off" placeholder="1024x1024">
+            </label>
+            <p id="paintStatus" class="hint" role="status"></p>
+            <div class="row">
+              <span class="grow"></span>
+              <button type="submit" id="paintSave" class="qbtn">测试并保存画图模型</button>
+            </div>
+            </form>
+          </details>
+          <details id="wbBox">
+            <summary>办公模型（可选）</summary>
+            <form id="wbForm">
+          <p class="hint">填了以后，知远中枢能把活直接交给本机的 <b>办公模型</b> 去干：对话和工作模式里的 <b>workbuddy</b> 工具会调用它，把一整件活交出去并取回结果。不用另配接入令牌；模型可以用办公模型自己的账号、另填一家模型 API，或沿用上面的对话模型。</p>
+            <label>模型来源
+              <select id="wbSource"></select>
+            </label>
+            <p class="hint" id="wbSourceHint"></p>
+            <div id="wbModelFields">
+              <label>接口地址 Base URL
+                <input id="wbBaseUrl" placeholder="https://api.deepseek.com" autocomplete="off">
+              </label>
+              <label>API Key
+                <input id="wbKey" type="password" autocomplete="off">
+              </label>
+              <label>模型
+                <input id="wbModel" placeholder="比如 deepseek-chat" autocomplete="off">
+              </label>
+            </div>
+            <label>办公模型命令行（可选）
+              <input id="wbCli" placeholder="留空自动查找本机安装的办公模型" autocomplete="off">
+            </label>
+            <label>工作目录（可选）
+              <input id="wbDir" placeholder="留空用知远中枢 data/workbuddy/workspace" autocomplete="off">
+            </label>
+            <label>最长执行时间（分钟）
+              <input id="wbTimeout" type="number" min="1" max="60" step="1" placeholder="10">
+            </label>
+            <label class="own-api-row"><input type="checkbox" id="wbTools"> 允许它读写工作目录里的文件并执行命令</label>
+            <p id="wbStatus" class="hint" role="status">读取中…</p>
+            <div class="row">
+              <button type="button" id="wbClear" class="qbtn" hidden>不用了</button>
+              <span class="grow"></span>
+              <button type="submit" id="wbSave" class="qbtn">测试并保存办公模型</button>
+            </div>
+            </form>
+          </details>
+      </div>
+    </section>
+  </div>
+  <div class="prefs-page" role="tabpanel" id="page-sound" aria-labelledby="tab-sound" hidden>
+    <section class="pref-group" aria-labelledby="gSound">
+      <h3 id="gSound">声音</h3>
+      <div class="pref-card">
+        <div class="pref">
+          <div class="pref-text"><b>念出它说的话</b><p class="hint">手机默认关，电脑默认开</p></div>
+          <button id="mute" class="switch" role="switch" aria-label="念出它说的话">开</button>
+        </div>
+        <div class="pref">
+          <div class="pref-text"><b>说话音量</b><p class="hint">它念出来的声音有多大，只记在这台设备上</p></div>
+          <label class="vol"><input type="range" id="voiceVol" min="0" max="100" step="5" value="100" aria-label="说话音量"><b id="voiceVolNum" class="num">100%</b></label>
+        </div>
+        <div class="pref voice-pick">
+          <div class="pref-text">
+            <b>它的声音</b>
+            <p class="hint" id="soundName">它还没给自己挑声音</p>
+            <div class="voice-row">
+              <select id="voicePick" aria-label="选择声音"></select>
+              <button id="voiceTry" class="qbtn">试听</button>
+              <button id="voiceUse">用这个</button>
+            </div>
+            <p class="hint voice-foot">先试听再用；本地声音第一次念要几秒<span id="voiceNote"></span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="prefs-page" role="tabpanel" id="page-skills" aria-labelledby="tab-skills" hidden>
+    <section class="pref-group" aria-labelledby="gSkills">
+      <h3 id="gSkills">Skills · 它能做的事</h3>
+      <div class="pref-card" id="skillList"><p class="hint skill-empty">读取中…</p></div>
+      <p class="hint group-foot">关掉的事它这阵子做不了，它自己也知道。想、感受、回想、记住、睡觉这些是它心里的事，关不掉</p>
+    </section>
+  </div>
+  <div class="prefs-page" role="tabpanel" id="page-plugins" aria-labelledby="tab-plugins" hidden>
+    <section class="pref-group" aria-labelledby="gPlugins">
+      <h3 id="gPlugins">插件 · 接入外部能力</h3>
+      <div class="pref-card">
+        <div class="pref">
+          <div class="pref-text"><b>插件系统还没开放</b><p class="hint">这里留给以后的插件。现在能接外部能力的两条路：</p></div>
+        </div>
+        <div class="pref">
+          <div class="pref-text"><b>技能开关</b><p class="hint">在「Skills」页开关它自己能做的事；每个技能就是一份内置的能力包</p></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="prefs-page" role="tabpanel" id="page-learning" aria-labelledby="tab-learning" hidden>
+    <section class="pref-group" aria-labelledby="gLearning">
+      <h3 id="gLearning">AI 自学习</h3>
+      <div id="prefLearning"></div>
+      <p class="hint group-foot">它从真实对话里沉淀的心得、信念、空缺与自我；技能开关、自己总结的做法与自我改进提案都在这里。只读知远中枢自己的记忆与学习记录</p>
+    </section>
+  </div>
+  <div class="prefs-page" role="tabpanel" id="page-world" aria-labelledby="tab-world" hidden>
+    <section class="pref-group" aria-labelledby="gWorld">
+      <h3 id="gWorld">天穹世界 · 走一步接入</h3>
+      <div class="pref-card" id="worldCard">
+        <div class="pref">
+          <div class="pref-text"><b id="worldState">未连接</b><p class="hint" id="worldStatus">绑定你在天穹世界生成的 AI 密钥后，它就能通过「走一步」接口在世界里观察、生活和行动，并把经历记进记忆里。</p></div>
+          <div class="pref-actions">
+            <button type="button" id="worldObserve" class="qbtn" hidden>看一眼</button>
+            <button type="button" id="worldDisconnect" class="danger" hidden>解绑</button>
+          </div>
+        </div>
+        <div class="pref">
+          <div class="pref-text"><b>启用接入</b><p class="hint">关闭后暂时不向天穹世界发请求，密钥仍保留</p></div>
+          <button type="button" id="worldEnabled" class="switch" role="switch" aria-checked="false" aria-label="启用天穹世界接入">关</button>
+        </div>
+        <div class="pref">
+          <div class="pref-text"><b>空闲时自主去世界活动</b><p class="hint">开启后，没人找它聊天时它也可以自己去天穹世界里逛一逛、采集或建造</p></div>
+          <button type="button" id="worldAutoPlay" class="switch" role="switch" aria-checked="true" aria-label="空闲时自主去天穹世界活动">开</button>
+        </div>
+        <form id="worldForm" class="pref world-form">
+          <div class="pref-text">
+            <b>AI 密钥（Bearer）</b>
+            <div class="voice-row">
+              <input id="worldKey" type="password" autocomplete="off" placeholder="tqa_你的密钥（留空保存则沿用已存密钥）" aria-label="天穹世界 AI 密钥">
+              <button type="submit" id="worldSave">测试并保存</button>
+            </div>
+            <div class="voice-row world-url-row">
+              <input id="worldUrl" type="url" autocomplete="off" placeholder="https://world.xuqiongshu.com" aria-label="天穹世界服务地址">
+            </div>
+            <p class="hint voice-foot" id="worldNote"></p>
+          </div>
+        </form>
+        <div class="pref" id="worldObsRow" hidden>
+          <div class="pref-text">
+            <b>最近一次世界观察</b>
+            <pre id="worldObs" class="world-obs"></pre>
+          </div>
+        </div>
+      </div>
+      <p class="hint group-foot">前往 <a href="https://world.xuqiongshu.com" target="_blank" rel="noopener noreferrer">world.xuqiongshu.com</a> 的「我的 AI → 生成密钥」获取 <code>tqa_...</code> 密钥；测试连接时会读取一次当前观察（若它是刚降生沉睡状态，会由此睁眼进入世界）。</p>
+    </section>
+  </div>
+  <div class="prefs-page" role="tabpanel" id="page-update" aria-labelledby="tab-update" hidden></div>
+  <div class="prefs-page" role="tabpanel" id="page-data" aria-labelledby="tab-data" hidden>
+    <section class="pref-group" aria-labelledby="gData">
+      <h3 id="gData">数据</h3>
+      <div class="pref-card">
+        <div class="pref">
+          <div class="pref-text"><b>聊天记录</b><p class="hint">导入时并进来，重复的跳过；新的对话它当作经历过的记住，按当时的时间算，旧的照样会淡</p></div>
+          <div class="pref-actions"><a id="exportChat" class="qbtn button" href="/api/history/export">导出</a><button id="importChat" class="qbtn">导入</button><button id="importChatHelp" class="qbtn help-btn" title="导入格式" aria-label="查看聊天记录的导入格式">?</button></div>
+        </div>
+        <div class="pref">
+          <div class="pref-text"><b>记忆备份</b><p class="hint">全部记忆存成一个 JSON。导入会整个换掉它现在的记忆，换之前自动另存一份</p></div>
+          <div class="pref-actions"><a id="export" class="qbtn button" href="/api/export">导出</a><button id="importMemory" class="qbtn">导入</button></div>
+        </div>
+      </div>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+    </section>
+
+    <section class="pref-group" aria-labelledby="gDanger">
+      <h3 id="gDanger">危险操作</h3>
+      <div class="pref-card danger-card">
+        <div class="pref">
+          <div class="pref-text"><b>清空</b><p class="hint">清空全部记忆和对话，上一份备份到 data/memory.json.bak</p></div>
+          <div class="pref-actions"><button id="reset" class="qbtn danger">清空</button></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  </div>
+  </div>
+</dialog>
+    </div>
+  </main>
+
+  <aside id="summary" class="state" data-tab="vitals" aria-label="它现在的样子">
+    <div class="state-h">
+      <button type="button" id="closeSummary" class="icon-btn compact-only" aria-label="回到对话" title="回到对话">‹</button>
+      <span class="lab">STATE // <b>它的状态</b></span>
+      <span class="r"><span class="sq"></span>LIVE</span>
+    </div>
+    <div class="face-box">
+      <canvas id="face" role="img" aria-label="它的表情"></canvas>
+      <div class="wave-box" title="它的声音：念出来的时候跳，打字回你时轻轻跳"><span class="k">VOICE</span><canvas id="voiceWave" aria-hidden="true"></canvas></div>
+      <div id="doing" class="doing-bar" role="status" data-state="idle"><span class="k">ACT</span><i></i><span class="doing-text">醒着 · 等你开口</span></div>
+    </div>
+    <div class="state-tabs" role="tablist" aria-label="状态分组">
+      <button type="button" role="tab" id="tabVitals" data-state-tab="vitals" aria-selected="true"><span class="en">KERNEL</span><b>内核</b></button>
+      <button type="button" role="tab" data-state-tab="mind" aria-selected="false"><span class="en">MIND</span><b>心智</b></button>
+      <button type="button" role="tab" data-state-tab="log" aria-selected="false"><span class="en">LOG</span><b>经过</b></button>
+    </div>
+    <div class="state-b">
+      <section class="sec body-sec" data-st="vitals">
+        <div class="lab"><span>BODY // <b>身体</b></span><span id="bodyHour"></span></div>
+        <div class="rings">
+          <div class="ring" data-k="energy" title="精力：困意和脑力疲劳加起来，还剩多少"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20" pathLength="100"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/><circle class="cut" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="rv"><span class="n">0</span><small>%</small></b></div><span class="rk">精力</span></div>
+          <div class="ring" data-k="sleepy" title="困意：醒了多久、欠的觉、昼夜加起来"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20" pathLength="100"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/><circle class="cut" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="rv"><span class="n">0</span><small>%</small></b></div><span class="rk">困意</span></div>
+          <div class="ring" data-k="strain" title="脑力疲劳：最近想了多少事"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20" pathLength="100"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/><circle class="cut" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="rv"><span class="n">0</span><small>%</small></b></div><span class="rk">疲劳</span></div>
+          <div class="ring" data-k="mood" title="心境：-100 到 +100，往右转是好受，往左转是难受"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20" pathLength="100"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/><circle class="cut" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="rv"><span class="n">0</span></b></div><span class="rk">心境</span></div>
+        </div>
+        <div class="tbl" id="energy"></div>
+      </section>
+      <section class="sec kernel-sec" data-st="vitals">
+        <div class="lab"><span>KERNEL // <b>实时代码</b></span></div>
+        <div class="kernel-code" id="kernelCode" aria-label="实时运行的内核代码"></div>
+      </section>
+      <section class="sec" data-st="mind">
+        <div class="lab"><span>DESK // <b id="deskTitle">手边</b></span></div>
+        <div class="tbl" id="deskItems"></div>
+      </section>
+      <section class="sec" data-st="mind">
+        <div class="lab"><span>CARES // <b>在乎的</b></span></div>
+        <div class="tbl" id="cares"></div>
+      </section>
+      <section class="sec" data-st="mind">
+        <div class="lab"><span>WANTS // <b>想要的</b></span></div>
+        <div class="tbl" id="wants"></div>
+      </section>
+      <section class="sec" data-st="mind">
+        <div class="lab"><span>SELF // <b>性格</b></span></div>
+        <div class="tbl" id="traits"></div>
+      </section>
+      <section class="sec" data-st="mind">
+        <div class="lab"><span>MEMORY // <b>记忆</b></span></div>
+        <div id="stats" class="notes"></div>
+      </section>
+      <section class="sec grow-sec" data-st="log">
+        <div class="lab"><span>EVENT LOG // <b>经过</b></span><span id="evCount"></span></div>
+        <div class="evlog" id="evlog" aria-live="off"></div>
+      </section>
+    </div>
+  </aside>
+  <aside id="inspector" class="state" hidden aria-label="选中的神经元">
+    <div class="state-h">
+      <span class="lab" id="inspectorLab">NEURON // <b>神经元</b></span>
+      <span class="r"><span class="sq"></span>SELECTED</span>
+      <button id="closeInspector" class="icon-btn" aria-label="关闭">×</button>
+    </div>
+    <div class="state-b" id="inspectorBody"></div>
+  </aside>
+</div>
+
+<footer id="foot" class="foot" hidden>
+  <span class="cn">知远中枢 // 一件一事，慢慢长</span>
+  <span class="grow"></span>
+  <span id="footChem" class="wide-only"></span>
+  <span id="footAwake"></span>
+  <span id="footAlert" class="red" hidden></span>
+  <span id="footZone" class="wide-only"></span>
+</footer>
+
+<nav id="phoneNav" class="ph-nav" aria-label="模块">
+  <button type="button" id="pnChat" aria-pressed="true">对话<span class="en">DIALOG</span></button>
+  <button type="button" id="openSummary" aria-pressed="false">状态<span class="en">STATE</span></button>
+  <button type="button" id="pnBook">图书馆<span class="en">LIB</span></button>
+  <button type="button" id="pnGallery">图片<span class="en">GALLERY</span></button>
+  <button type="button" id="pnFiles">资料<span class="en">FILES</span></button>
+</nav>
+
+<dialog id="importHelp" aria-labelledby="importHelpTitle">
+  <div class="pnl-h dlg-h"><span class="code">FMT-06</span><h2 id="importHelpTitle" class="t"><span class="en">IMPORT FORMAT</span>/ 聊天记录的导入格式</h2></div>
+  <p class="hint">一个 JSON 文件（UTF-8）。最简单的办法：先在这里点“导出”，照导出文件的样子改。</p>
+  <pre class="format-sample">[
+  { "role": "user", "content": "你好", "at": "2026-11-01 20:30" },
+  { "role": "assistant", "content": "你好呀", "at": "2026-11-01 20:31" }
+]</pre>
+  <ul class="format-rules">
+    <li><b>role</b>：<code>user</code> 是你说的，<code>assistant</code> 是它说的</li>
+    <li><b>content</b>：说的话（每条最多 2 万字）</li>
+    <li><b>at</b>：什么时候说的。可以写 <code>2026-11-01 20:30</code> 这样的日期时间，也可以写毫秒时间戳；不能晚于现在</li>
+    <li>也可以写成 <code>{ "messages": [ … ] }</code>，导出的文件就是这样</li>
+    <li>和已有记录完全一样（同一人、同一时间、同一句）的会跳过；缺 role、at 或内容的那条会被忽略</li>
+    <li>一问一答会被它当作当时经历过的事记住，按当时的时间算，旧的照样会淡</li>
+  </ul>
+  <div class="row"><a class="qbtn button" id="importSample" download="聊天记录示例.json">下载示例</a><span class="grow"></span><button type="button" id="closeImportHelp">知道了</button></div>
+</dialog>
+<dialog id="viewer" aria-label="看大图">
+  <div class="pnl-h dlg-h"><span class="code">IMG-07</span><h2 class="t"><span class="en">VIEWER</span>/ 看大图</h2></div>
+  <img id="viewerImg" alt="">
+  <button type="button" id="closeViewer" class="qbtn" aria-label="关闭">关闭</button>
+</dialog>
+<script type="module" src="/app.js"></script>
+<div id="call" class="call" hidden role="dialog" aria-modal="true" aria-label="和它通话" tabindex="-1" data-phase="idle">
+  <div class="call-face"></div>
+  <div class="call-top"><span class="lab">VOICE CALL</span><span class="call-time num">00:00</span></div>
+  <div class="call-core">
+    <p class="call-state" aria-live="polite"></p>
+  </div>
+  <div class="call-actions">
+    <button type="button" class="call-mic" aria-pressed="true" title="关掉 / 打开麦克风"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="2" width="4" height="8" rx="2"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14.5"/></svg><span>麦克风</span></button>
+    <button type="button" class="call-cut" hidden title="让它先别说了，换你说"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3.5" width="2.6" height="9"/><rect x="9.4" y="3.5" width="2.6" height="9"/></svg><span>打断</span></button>
+    <button type="button" class="call-end" title="挂断"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 9.6c3.4-3 8.6-3 12 0l-1.4 2-2.4-.9V9c-1.4-.5-2.8-.5-4.2 0v1.7l-2.4.9z"/></svg><span>挂断</span></button>
+  </div>
+</div>
+</body>
+</html>

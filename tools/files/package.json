@@ -1,0 +1,9 @@
+{
+  "name": "growing-memory-files",
+  "private": true,
+  "description": "读对方发来的文件：PDF 取文字（纯 JS，不需要显卡或系统库）",
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "4.10.38"
+  }
+}

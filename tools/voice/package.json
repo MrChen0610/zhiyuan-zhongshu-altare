@@ -1,0 +1,1 @@
+{"name":"growing-memory-voice","private":true,"description":"本地声音：给 sherpa-onnx 的念字程序加上 UTF-8 说明（Windows 上念中文不乱码）","dependencies":{"resedit":"2.0.3"}}
